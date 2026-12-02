@@ -33,20 +33,27 @@ namespace Economy
             return _storedResources;
         }
 
+        public bool HasResources(string resourceType, int amount)
+        {
+            if (string.IsNullOrEmpty(resourceType) || amount <= 0) return true;
+
+            return GetResourceCount(resourceType) >= amount;
+        }
+
         public bool TrySpendResources(string resourceType, int amount)
         {
-            if (amount <= 0) return true;
-
-            int currentAmount = _storedResources.GetValueOrDefault(resourceType, 0);
-            if (currentAmount < amount)
+            if (!HasResources(resourceType, amount))
             {
                 return false;
             }
-            
-            _storedResources[resourceType] = currentAmount - amount;
-            
-            // Update the UI
-            OnResourcesChanged?.Invoke();
+
+            if (amount > 0)
+            {
+                _storedResources[resourceType] -= amount;
+                
+                // Update the UI
+                OnResourcesChanged?.Invoke();
+            }
             
             return true;
         }

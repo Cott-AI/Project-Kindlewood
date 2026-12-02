@@ -1,23 +1,35 @@
 namespace Units
 {
+    using System.Collections.Generic;
     using UnityEngine;
     using UnityEngine.InputSystem;
     using Economy;
+    using System;
+    using Buildings;
 
     [RequireComponent(typeof(PlayerController))]
     public class PlayerBuilder : MonoBehaviour
     {
-        [Header("Campfire Settings")]
-        [SerializeField] private GameObject campfirePrefab;
-        [SerializeField] private string requiredResource = "Wood";
-        [SerializeField] private int woodCost = 5;
+        [Header("Buildings")]
+        [SerializeField] private List<BuildingData> availableBuildings = new List<BuildingData>();
+        [SerializeField] private int selectedBuildingIndex;
+        
+        public event System.Action<bool> OnBuildModeChanged;
+        public event System.Action<BuildingData> OnSelectedBuildingChanged;
+        
+        public bool IsBuildModeActive => _isBuildModeActive;
+        public BuildingData SelectedBuilding => CurrentBuilding;
 
         [Header("Placement Settings")]
         [SerializeField] private float buildOffsetDistance = 1.0f;
-        [SerializeField] private float placementCheckRadius = 0.4f;
+        [SerializeField] private float gridSize = 1.0f;
         [Tooltip("Layers that CANNOT be built on (e.g., trees, walls, resource box)")]
         [SerializeField] private LayerMask obstacleLayer = ~0;
         [SerializeField] private Transform buildingsParent;
+
+        [Header("Preview Settings")]
+        [SerializeField] private Color validColor = new Color(0f, 1f, 0f, 0.5f);
+        [SerializeField] private Color invalidColor = new Color(1f, 0f, 0f, 0.5f);
 
         [Header("Storage Reference")]
         [SerializeField] private ResourceBox resourceBox;
@@ -25,6 +37,15 @@ namespace Units
         private PlayerController _playerController;
         private readonly Collider2D[] _overlapBuffer = new Collider2D[5];
         private ContactFilter2D _obstacleFilter;
+
+        private bool _isBuildModeActive;
+        private GameObject _previewObject;
+        private SpriteRenderer _previewRenderer;
+
+        private BuildingData CurrentBuilding =>
+            availableBuildings is { Count: > 0 }
+            ? availableBuildings[Mathf.Clamp(selectedBuildingIndex, 0, availableBuildings.Count - 1)]
+            : null;
 
         private void Awake()
         {
@@ -41,68 +62,158 @@ namespace Units
                 layerMask = obstacleLayer,
                 useTriggers = false
             };
+
+            CreatePreviewObject();
+        }
+
+        private void CreatePreviewObject()
+        {
+            _previewObject = new GameObject("BuildingPreview");
+            _previewRenderer = _previewObject.AddComponent<SpriteRenderer>();
+            _previewRenderer.sortingOrder = 100;
+            _previewObject.SetActive(false);
         }
 
         private void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame)
+            if (Keyboard.current == null) return;
+
+            if (Keyboard.current.bKey.wasPressedThisFrame)
             {
-                TryBuildCampfire();
+                ToggleBuildMode();
+            }
+
+            if (!_isBuildModeActive || CurrentBuilding == null) return;
+
+            HandleBuildingSelection();
+
+            Vector2 buildPos = GetBuildPosition();
+            _previewObject.transform.position = buildPos;
+
+            bool canBuild = CanPlaceAt(buildPos, CurrentBuilding) && HasEnoughResources(CurrentBuilding);
+            _previewRenderer.color = canBuild ? validColor : invalidColor;
+
+            bool confirmPressed = (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+                                  || Keyboard.current.spaceKey.wasPressedThisFrame;
+
+            if (confirmPressed)
+            {
+                TryBuildCurrent(buildPos);
+            }
+        }
+
+        private void ToggleBuildMode()
+        {
+            _isBuildModeActive = !_isBuildModeActive;
+
+            if (_isBuildModeActive && CurrentBuilding != null)
+            {
+                UpdatePreviewSprite();
+                _previewObject.SetActive(true);
+                OnSelectedBuildingChanged?.Invoke(CurrentBuilding);
+            }
+            else
+            {
+                _previewObject.SetActive(false);
+            }
+            
+            OnBuildModeChanged?.Invoke(_isBuildModeActive);
+        }
+
+        private void HandleBuildingSelection()
+        {
+            if (availableBuildings.Count <= 1) return;
+
+            float scroll = Mouse.current != null ? Mouse.current.scroll.y.ReadValue() : 0f;
+            if (scroll > 0f)
+            {
+                selectedBuildingIndex = (selectedBuildingIndex + 1) % availableBuildings.Count;
+                UpdatePreviewSprite();
+                OnSelectedBuildingChanged?.Invoke(CurrentBuilding);
+            }
+            else if (scroll < 0f)
+            {
+                selectedBuildingIndex = (selectedBuildingIndex - 1 + availableBuildings.Count) % availableBuildings.Count;
+                UpdatePreviewSprite();
+                OnSelectedBuildingChanged?.Invoke(CurrentBuilding);
+            }
+        }
+
+        private void UpdatePreviewSprite()
+        {
+            if (_previewRenderer != null && CurrentBuilding != null)
+            {
+                _previewRenderer.sprite = CurrentBuilding.previewSprite;
             }
         }
 
         private Vector2 GetBuildPosition()
         {
             Vector2 facingDir = _playerController != null ? _playerController.LastMoveDirection : Vector2.down;
-            return (Vector2)transform.position + (facingDir * buildOffsetDistance);
+            if (facingDir == Vector2.zero) facingDir = Vector2.down;
+
+            Vector2 rawPos = (Vector2)transform.position + (facingDir.normalized * buildOffsetDistance);
+
+            if (CurrentBuilding != null && CurrentBuilding.snapToGrid && gridSize > 0f)
+            {
+                rawPos.x = Mathf.Round(rawPos.x / gridSize) * gridSize;
+                rawPos.y = Mathf.Round(rawPos.y / gridSize) * gridSize;
+            }
+
+            return rawPos;
         }
 
-        private void TryBuildCampfire()
+        private bool CanPlaceAt(Vector2 position, BuildingData building)
         {
-            if (!campfirePrefab)
-            {
-                Debug.LogWarning("[PlayerBuilder] Campfire Prefab is missing in the Inspector!");
-                return;
-            }
-
-            if (!resourceBox)
-            {
-                Debug.LogWarning("[PlayerBuilder] ResourceBox is missing from the scene!");
-                return;
-            }
-
-            Vector2 buildPos = GetBuildPosition();
-
-            // 1. Check that there are no obstacles in front
-            int hitCount = Physics2D.OverlapCircle(buildPos, placementCheckRadius, _obstacleFilter, _overlapBuffer);
+            int hitCount = Physics2D.OverlapCircle(position, building.checkRadius, _obstacleFilter, _overlapBuffer);
             for (int i = 0; i < hitCount; i++)
             {
                 if (_overlapBuffer[i] != null && _overlapBuffer[i].gameObject != gameObject)
                 {
-                    Debug.Log($"[PlayerBuilder] Build location is blocked! In the way: {_overlapBuffer[i].name}");
-                    return;
+                    return false;
                 }
             }
+            return true;
+        }
 
-            // 2. Try to spend resources directly from the ResourceBox
-            if (!resourceBox.TrySpendResources(requiredResource, woodCost))
+        private bool HasEnoughResources(BuildingData building)
+        {
+            return resourceBox != null;
+        }
+
+        private void TryBuildCurrent(Vector2 buildPos)
+        {
+            BuildingData buildingData = CurrentBuilding;
+            if (!buildingData || !buildingData.prefab || !resourceBox) return;
+
+            if (!CanPlaceAt(buildPos, buildingData))
             {
-                Debug.Log($"[PlayerBuilder] Not enough resources ({requiredResource}) in the ResourceBox! Need {woodCost}.");
+                Debug.Log("[PlayerBuilder] Rakennuspaikka on tukittu!");
                 return;
             }
 
-            // 3. Build the campfire!
-            Instantiate(campfirePrefab, buildPos, Quaternion.identity, buildingsParent);
-            Debug.Log($"[PlayerBuilder] Campfire built! Spent {woodCost}x {requiredResource} from the ResourceBox.");
+            if (!resourceBox.TrySpendResources(buildingData.requiredResource, buildingData.resourceCost))
+            {
+                Debug.Log($"[PlayerBuilder] Ei tarpeeksi resursseja ({buildingData.requiredResource})! Tarvitaan {buildingData.resourceCost}.");
+                return;
+            }
+
+            GameObject instance = Instantiate(buildingData.prefab, buildPos, Quaternion.identity, buildingsParent);
+            
+            if (instance.TryGetComponent(out Building buildingComponent))
+            {
+                buildingComponent.Initialize(buildingData);
+            }
+
+            Debug.Log($"[PlayerBuilder] {buildingData.buildingName} rakennettu!");
         }
 
         private void OnDrawGizmosSelected()
         {
-            Vector2 facingDir = _playerController != null ? _playerController.LastMoveDirection : Vector2.down;
-            Vector2 buildPos = (Vector2)transform.position + (facingDir * buildOffsetDistance);
-
+            if (CurrentBuilding == null) return;
+            Vector2 buildPos = GetBuildPosition();
             Gizmos.color = Color.cyan;
-            Gizmos.DrawWireSphere(buildPos, placementCheckRadius);
+            Gizmos.DrawWireSphere(buildPos, CurrentBuilding.checkRadius);
         }
     }
 }
