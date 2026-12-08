@@ -148,7 +148,7 @@ namespace Units
                 return;
             }
 
-            if (_playerInventory.TryAdd(resourceType, amount))
+            if (!_playerInventory.TryAdd(resourceType, amount))
             {
                 _playerInventory[resourceType] += amount;
             }

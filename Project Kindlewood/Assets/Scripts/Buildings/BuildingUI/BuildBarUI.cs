@@ -1,28 +1,29 @@
 ﻿namespace Buildings.BuildingUI
 {
+    using System.Collections.Generic;
     using UnityEngine;
-    using UnityEngine.UI;
     using TMPro;
     using Units;
     using Buildings;
     using Economy;
-    
+
     public class BuildBarUI : MonoBehaviour
     {
-        [Header("References")] 
+        [Header("References")]
         [SerializeField] private PlayerBuilder playerBuilder;
         [SerializeField] private ResourceBox resourceBox;
 
-        [Header("UI Elements")] 
+        [Header("UI Elements")]
         [SerializeField] private GameObject panelRoot;
-        [SerializeField] private Image buildingIcon;
-        [SerializeField] private TextMeshProUGUI buildingNameText;
-        [SerializeField] private TextMeshProUGUI costText;
+        [SerializeField] private Transform slotsContainer;
+        [SerializeField] private BuildSlotUI slotPrefab;
+        [SerializeField] private TextMeshProUGUI selectedInfoText;
 
-        [Header("Colors")] 
+        [Header("Colors")]
         [SerializeField] private Color affordableColor = Color.white;
         [SerializeField] private Color unaffordableColor = new Color(1f, 0.35f, 0.35f);
 
+        private readonly List<BuildSlotUI> _spawnedSlots = new List<BuildSlotUI>();
         private BuildingData _currentData;
 
         private void Awake()
@@ -61,6 +62,8 @@
 
         private void Start()
         {
+            BuildSlots();
+
             if (playerBuilder)
             {
                 HandleBuildModeChanged(playerBuilder.IsBuildModeActive);
@@ -75,6 +78,25 @@
             }
         }
 
+        private void BuildSlots()
+        {
+            foreach (var slot in _spawnedSlots)
+            {
+                if (slot != null) Destroy(slot.gameObject);
+            }
+            _spawnedSlots.Clear();
+
+            if (!playerBuilder || !slotsContainer || !slotPrefab) return;
+
+            var buildings = playerBuilder.AvailableBuildings;
+            foreach (var t in buildings)
+            {
+                BuildSlotUI newSlot = Instantiate(slotPrefab, slotsContainer);
+                newSlot.Setup(t);
+                _spawnedSlots.Add(newSlot);
+            }
+        }
+
         private void HandleBuildModeChanged(bool isActive)
         {
             if (panelRoot)
@@ -82,9 +104,9 @@
                 panelRoot.SetActive(isActive);
             }
 
-            if (isActive)
+            if (isActive && playerBuilder && playerBuilder.SelectedBuilding)
             {
-                RefreshCostDisplay();
+                HandleSelectedBuildingChanged(playerBuilder.SelectedBuilding);
             }
         }
 
@@ -93,28 +115,25 @@
             _currentData = data;
             if (!_currentData) return;
 
-            if (buildingNameText)
+            var buildings = playerBuilder.AvailableBuildings;
+            for (int i = 0; i < _spawnedSlots.Count; i++)
             {
-                buildingNameText.text = _currentData.buildingName;
+                bool isSelected = i < buildings.Count && buildings[i] == _currentData;
+                _spawnedSlots[i].SetSelected(isSelected);
             }
-
-            if (!buildingIcon) return;
-            
-            buildingIcon.sprite = _currentData.previewSprite;
-            buildingIcon.enabled = _currentData.previewSprite;
 
             RefreshCostDisplay();
         }
 
         private void RefreshCostDisplay()
         {
-            if (_currentData == null || costText == null) return;
+            if (_currentData == null || selectedInfoText == null) return;
 
             int owned = resourceBox != null ? resourceBox.GetResourceCount(_currentData.requiredResource) : 0;
             int required = _currentData.resourceCost;
 
-            costText.text = $"{_currentData.requiredResource}: {required} ({owned})";
-            costText.color = owned >= required ? affordableColor : unaffordableColor;
+            selectedInfoText.text = $"{_currentData.buildingName} — {_currentData.requiredResource}: {required} ({owned})";
+            selectedInfoText.color = owned >= required ? affordableColor : unaffordableColor;
         }
     }
 }

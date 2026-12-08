@@ -14,11 +14,12 @@ namespace Units
         [SerializeField] private List<BuildingData> availableBuildings = new List<BuildingData>();
         [SerializeField] private int selectedBuildingIndex;
         
-        public event System.Action<bool> OnBuildModeChanged;
-        public event System.Action<BuildingData> OnSelectedBuildingChanged;
+        public event Action<bool> OnBuildModeChanged;
+        public event Action<BuildingData> OnSelectedBuildingChanged;
         
         public bool IsBuildModeActive => _isBuildModeActive;
         public BuildingData SelectedBuilding => CurrentBuilding;
+        public IReadOnlyList<BuildingData> AvailableBuildings => availableBuildings;
 
         [Header("Placement Settings")]
         [SerializeField] private float buildOffsetDistance = 1.0f;
@@ -178,7 +179,7 @@ namespace Units
 
         private bool HasEnoughResources(BuildingData building)
         {
-            return resourceBox != null;
+            return resourceBox != null && resourceBox.HasResources(building.requiredResource, building.resourceCost);
         }
 
         private void TryBuildCurrent(Vector2 buildPos)

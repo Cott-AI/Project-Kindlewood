@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: CampfireData
   m_EditorClassIdentifier: Assembly-CSharp::Buildings.BuildingData
   buildingName: Campfire
-  prefab: {fileID: 0}
-  previewSprite: {fileID: 0}
+  prefab: {fileID: 2536989785561538415, guid: 2e1caeb5393e9a34eb8fd8850d4d743c, type: 3}
+  previewSprite: {fileID: -3591475534189650280, guid: 58230706277b80f4ca4f15b2dc0e5816, type: 3}
   requiredResource: Wood
   resourceCost: 5
   checkRadius: 0.4
