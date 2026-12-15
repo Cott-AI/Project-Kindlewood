@@ -1,30 +1,45 @@
-﻿namespace Buildings.BuildingUI
+namespace Buildings.BuildingUI
 {
+    using System;
     using System.Collections.Generic;
+    using System.Runtime.CompilerServices;
+    using Unity.Properties;
     using UnityEngine;
-    using TMPro;
+    using UnityEngine.UIElements;
     using Units;
     using Buildings;
     using Economy;
 
-    public class BuildBarUI : MonoBehaviour
+    [RequireComponent(typeof(PanelRenderer))]
+    public class BuildBarUI : MonoBehaviour, INotifyBindablePropertyChanged
     {
         [Header("References")]
         [SerializeField] private PlayerBuilder playerBuilder;
         [SerializeField] private ResourceBox resourceBox;
 
-        [Header("UI Elements")]
-        [SerializeField] private GameObject panelRoot;
-        [SerializeField] private Transform slotsContainer;
-        [SerializeField] private BuildSlotUI slotPrefab;
-        [SerializeField] private TextMeshProUGUI selectedInfoText;
+        public event EventHandler<BindablePropertyChangedEventArgs> propertyChanged;
 
-        [Header("Colors")]
-        [SerializeField] private Color affordableColor = Color.white;
-        [SerializeField] private Color unaffordableColor = new Color(1f, 0.35f, 0.35f);
+        private DisplayStyle _barVisibility = DisplayStyle.None;
+        private PanelRenderer _panelRenderer;
+        [CreateProperty]
+        public DisplayStyle BarVisibility
+        {
+            get => _barVisibility;
+            private set
+            {
+                if (_barVisibility == value) return;
+                _barVisibility = value;
+                Notify();
+            }
+        }
 
-        private readonly List<BuildSlotUI> _spawnedSlots = new List<BuildSlotUI>();
-        private BuildingData _currentData;
+        [CreateProperty]
+        public List<BuildSlotViewModel> Slots { get; } = new List<BuildSlotViewModel>();
+
+        private void Notify([CallerMemberName] string property = "")
+        {
+            propertyChanged?.Invoke(this, new BindablePropertyChangedEventArgs(property));
+        }
 
         private void Awake()
         {
@@ -42,7 +57,7 @@
 
             if (resourceBox)
             {
-                resourceBox.OnResourcesChanged += RefreshCostDisplay;
+                resourceBox.OnResourcesChanged += RefreshAllSlotsCost;
             }
         }
 
@@ -56,84 +71,129 @@
 
             if (resourceBox)
             {
-                resourceBox.OnResourcesChanged -= RefreshCostDisplay;
+                resourceBox.OnResourcesChanged -= RefreshAllSlotsCost;
+            }
+            if (_panelRenderer != null)
+            {
+                _panelRenderer.UnregisterUIReloadCallback(OnUIReload);
             }
         }
 
         private void Start()
         {
+            BindUI();
+
             BuildSlots();
 
             if (playerBuilder)
             {
-                HandleBuildModeChanged(playerBuilder.IsBuildModeActive);
+                HandleBuildModeChanged(
+                    playerBuilder.IsBuildModeActive
+                );
+
                 if (playerBuilder.SelectedBuilding)
                 {
-                    HandleSelectedBuildingChanged(playerBuilder.SelectedBuilding);
+                    HandleSelectedBuildingChanged(
+                        playerBuilder.SelectedBuilding
+                    );
                 }
             }
-            else if (panelRoot)
+            else
             {
-                panelRoot.SetActive(false);
+                BarVisibility = DisplayStyle.None;
             }
         }
 
         private void BuildSlots()
         {
-            foreach (var slot in _spawnedSlots)
-            {
-                if (slot != null) Destroy(slot.gameObject);
-            }
-            _spawnedSlots.Clear();
+            Slots.Clear();
+            if (!playerBuilder) return;
 
-            if (!playerBuilder || !slotsContainer || !slotPrefab) return;
-
-            var buildings = playerBuilder.AvailableBuildings;
-            foreach (var t in buildings)
+            foreach (var building in playerBuilder.AvailableBuildings)
             {
-                BuildSlotUI newSlot = Instantiate(slotPrefab, slotsContainer);
-                newSlot.Setup(t);
-                _spawnedSlots.Add(newSlot);
+                Slots.Add(new BuildSlotViewModel(building));
             }
+
+            RefreshAllSlotsCost();
         }
 
         private void HandleBuildModeChanged(bool isActive)
         {
-            if (panelRoot)
-            {
-                panelRoot.SetActive(isActive);
-            }
+            BarVisibility = isActive
+                ? DisplayStyle.Flex
+                : DisplayStyle.None;
 
-            if (isActive && playerBuilder && playerBuilder.SelectedBuilding)
+            Debug.Log($"Build Mode: {isActive}");
+            Debug.Log($"BarVisibility: {BarVisibility}");
+
+            if (isActive)
             {
-                HandleSelectedBuildingChanged(playerBuilder.SelectedBuilding);
+                RefreshAllSlotsCost();
+
+                if (playerBuilder && playerBuilder.SelectedBuilding)
+                {
+                    HandleSelectedBuildingChanged(
+                        playerBuilder.SelectedBuilding
+                    );
+                }
             }
         }
+
 
         private void HandleSelectedBuildingChanged(BuildingData data)
         {
-            _currentData = data;
-            if (!_currentData) return;
-
-            var buildings = playerBuilder.AvailableBuildings;
-            for (int i = 0; i < _spawnedSlots.Count; i++)
+            foreach (var slot in Slots)
             {
-                bool isSelected = i < buildings.Count && buildings[i] == _currentData;
-                _spawnedSlots[i].SetSelected(isSelected);
+                slot.SetSelected(data != null && slot.Data == data);
             }
-
-            RefreshCostDisplay();
         }
 
-        private void RefreshCostDisplay()
+        private void RefreshAllSlotsCost()
         {
-            if (_currentData == null || selectedInfoText == null) return;
+            foreach (var slot in Slots)
+            {
+                int owned = (resourceBox != null && slot.Data != null)
+                    ? resourceBox.GetResourceCount(slot.Data.requiredResource)
+                    : 0;
+                slot.UpdateResources(owned);
+            }
+        }
+        
+        
 
-            int owned = resourceBox != null ? resourceBox.GetResourceCount(_currentData.requiredResource) : 0;
-            int required = _currentData.resourceCost;
+        private void BindUI()
+        {
+            _panelRenderer = GetComponent<PanelRenderer>();
 
-            selectedInfoText.text = $"{_currentData.buildingName} — {_currentData.requiredResource}: {required} ({owned})";
-            selectedInfoText.color = owned >= required ? affordableColor : unaffordableColor;
+            if (_panelRenderer == null)
+            {
+                Debug.LogError("PanelRenderer puuttuu!");
+                return;
+            }
+
+            _panelRenderer.RegisterUIReloadCallback(OnUIReload);
+        }
+
+        private void OnUIReload(
+            PanelRenderer renderer,
+            VisualElement root,
+            int version)
+        {
+            var buildBarRoot = root.Q<VisualElement>("BuildBarRoot");
+
+            if (buildBarRoot == null)
+            {
+                Debug.LogError("BuildBarRoot ei löytynyt!");
+                return;
+            }
+
+            buildBarRoot.dataSource = this;
+
+
+            Debug.Log("BuildBarUI DataSource yhdistetty!");
+            Debug.Log("BarVisibility: " + BarVisibility);
+            Debug.Log("Slots count: " + Slots.Count);
+            Debug.Log("Root display: " + buildBarRoot.resolvedStyle.display);
         }
     }
 }

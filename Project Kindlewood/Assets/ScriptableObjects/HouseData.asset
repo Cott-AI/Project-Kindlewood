@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56514e2d7c6647d449dd491670cd7df1, type: 3}
+  m_Name: HouseData
+  m_EditorClassIdentifier: Assembly-CSharp::Buildings.BuildingData
+  buildingName: House
+  prefab: {fileID: 2487365179311510251, guid: 62b812694f4fbc44d92dc1d3fc324a62, type: 3}
+  previewSprite: {fileID: -5099292496197868168, guid: ae1721b1308a8e84086d604cfd21ba24, type: 3}
+  requiredResource: Wood
+  resourceCost: 50
+  checkRadius: 0.4
+  snapToGrid: 0

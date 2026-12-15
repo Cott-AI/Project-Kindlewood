@@ -1,0 +1,22 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="BuildBar.uss" />
+    <ui:VisualElement name="SlotRoot" class="build-slot">
+        <Bindings>
+            <ui:DataBinding property="style.borderTopColor" data-source-path="BorderColor" binding-mode="ToTarget" />
+            <ui:DataBinding property="style.borderBottomColor" data-source-path="BorderColor" binding-mode="ToTarget" />
+            <ui:DataBinding property="style.borderLeftColor" data-source-path="BorderColor" binding-mode="ToTarget" />
+            <ui:DataBinding property="style.borderRightColor" data-source-path="BorderColor" binding-mode="ToTarget" />
+        </Bindings>
+        <ui:Label name="SlotInfoText" class="slot-info-text">
+            <Bindings>
+                <ui:DataBinding property="text" data-source-path="InfoText" binding-mode="ToTarget" />
+                <ui:DataBinding property="style.color" data-source-path="TextColor" binding-mode="ToTarget" />
+            </Bindings>
+        </ui:Label>
+        <ui:VisualElement name="SlotIcon" class="slot-icon">
+            <Bindings>
+                <ui:DataBinding property="style.backgroundImage" data-source-path="Icon" binding-mode="ToTarget" />
+            </Bindings>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,76 @@
+VisualElement {}/* Koko ruudun peittävä läpinäkyvä säiliö, joka keskittää palkin alareunaan */
+.build-bar-screen {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: 24px;
+}
+
+/* Vaakasuuntainen rivi rakennusruuduille */
+.slots-row {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Yksittäinen rakennusruutu */
+.build-slot {
+    width: 88px;
+    height: 88px;
+    margin-left: 5px;
+    margin-right: 5px;
+    background-color: rgb(206, 138, 76);
+    border-width: 3px;
+    border-color: rgb(32, 22, 34);
+    border-radius: 4px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 5px;
+    padding-bottom: 6px;
+}
+
+/* Valitun rakennuksen korostus */
+.build-slot--selected {
+    border-color: rgb(255, 220, 90);
+    border-width: 4px;
+    scale: 1.05 1.05;
+}
+
+/* Ruudun yläreunan teksti (nimi ja resurssihinta) */
+.slot-info-text {
+    font-size: 11px;
+    color: white;
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+/* Punainen teksti, jos resurssit eivät riitä */
+.slot-info-text--unaffordable {
+    color: rgb(255, 90, 90);
+}
+
+/* Rakennuksen kuvake ruudun keskellä/alaosassa */
+.slot-icon {
+    width: 40px;
+    height: 40px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.slots-list {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    background-color: transparent;
+}
+
+.slots-list .unity-scroll-view__content-container {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}

@@ -1,0 +1,44 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+
+    <Style src="project://database/Assets/UI/BuildBar.uss?fileID=7433441132597879392&amp;guid=42a2f61565062e64a82444609472e6bf&amp;type=3#BuildBar"/>
+
+    <ui:VisualElement
+        name="BuildBarRoot"
+        picking-mode="Ignore"
+        class="build-bar-screen">
+
+        <Bindings>
+            <ui:DataBinding
+                property="style.display"
+                data-source-path="BarVisibility"
+                binding-mode="ToTarget"/>
+        </Bindings>
+
+        <!-- TESTI -->
+        <ui:Label
+            text="RAKENNUSVALIKKO"
+            style="font-size: 30px;
+                   color: white;
+                   width: 400px;
+                   height: 60px;
+                   background-color: black;"/>
+
+        <ui:ListView
+            name="SlotsList"
+            item-template="BuildSlot.uxml"
+            fixed-item-height="96"
+            selection-type="None"
+            class="slots-list">
+
+            <Bindings>
+                <ui:DataBinding
+                    property="itemsSource"
+                    data-source-path="Slots"
+                    binding-mode="ToTarget"/>
+            </Bindings>
+
+        </ui:ListView>
+
+    </ui:VisualElement>
+
+</ui:UXML>
