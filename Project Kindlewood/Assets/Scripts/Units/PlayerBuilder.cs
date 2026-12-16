@@ -56,7 +56,7 @@ namespace Units
             {
                 resourceBox = FindAnyObjectByType<ResourceBox>();
             }
-
+            
             _obstacleFilter = new ContactFilter2D
             {
                 useLayerMask = true,
@@ -77,27 +77,39 @@ namespace Units
 
         private void Update()
         {
-            if (Keyboard.current == null) return;
+            if (Keyboard.current == null)
+                return;
 
+            // Rakennustila päälle / pois B-näppäimellä
             if (Keyboard.current.bKey.wasPressedThisFrame)
             {
                 ToggleBuildMode();
             }
 
-            if (!_isBuildModeActive || CurrentBuilding == null) return;
+            // Ei rakenneta, jos rakennustila ei ole aktiivinen
+            if (!_isBuildModeActive || CurrentBuilding == null)
+                return;
 
+            // Rakennuksen vaihtaminen hiiren rullalla
             HandleBuildingSelection();
 
+            // Rakennuksen sijainti
             Vector2 buildPos = GetBuildPosition();
+
+            // Päivitetään rakennuksen esikatselu
             _previewObject.transform.position = buildPos;
 
-            bool canBuild = CanPlaceAt(buildPos, CurrentBuilding) && HasEnoughResources(CurrentBuilding);
-            _previewRenderer.color = canBuild ? validColor : invalidColor;
+            // Tarkistetaan, voiko rakennuksen rakentaa
+            bool canBuild =
+                CanPlaceAt(buildPos, CurrentBuilding) &&
+                HasEnoughResources(CurrentBuilding);
 
-            bool confirmPressed = (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
-                                  || Keyboard.current.spaceKey.wasPressedThisFrame;
+            // Vihreä = voi rakentaa, punainen = ei voi
+            _previewRenderer.color =
+                canBuild ? validColor : invalidColor;
 
-            if (confirmPressed)
+            // Rakentaminen VAIN välilyönnillä
+            if (Keyboard.current.spaceKey.wasPressedThisFrame)
             {
                 TryBuildCurrent(buildPos);
             }
@@ -120,7 +132,37 @@ namespace Units
             
             OnBuildModeChanged?.Invoke(_isBuildModeActive);
         }
+        
+        public void SelectBuilding(BuildingData building)
+        {
+            if (building == null)
+                return;
 
+            int index = availableBuildings.IndexOf(building);
+
+            if (index < 0)
+            {
+                Debug.LogWarning(
+                    "[PlayerBuilder] Rakennusta ei löydy!"
+                );
+                return;
+            }
+
+            if (selectedBuildingIndex == index)
+                return;
+
+            selectedBuildingIndex = index;
+
+            UpdatePreviewSprite();
+
+            OnSelectedBuildingChanged?.Invoke(CurrentBuilding);
+
+            Debug.Log(
+                "[PlayerBuilder] Valittu rakennus: " +
+                building.buildingName
+            );
+        }
+        
         private void HandleBuildingSelection()
         {
             if (availableBuildings.Count <= 1) return;

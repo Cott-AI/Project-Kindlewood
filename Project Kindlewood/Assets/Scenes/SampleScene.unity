@@ -31802,6 +31802,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Buildings.BuildingUI.BuildBarUI
   playerBuilder: {fileID: 0}
   resourceBox: {fileID: 0}
+  buildSlotTemplate: {fileID: 0}
 --- !u!4 &994538302
 Transform:
   m_ObjectHideFlags: 0
@@ -32727,8 +32728,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6276833f0e1945fc930a9cc2f30f63a0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Buildings.BuildingUI.BuildBarUI
-  playerBuilder: {fileID: 0}
-  resourceBox: {fileID: 0}
+  playerBuilder: {fileID: 1750614026}
+  resourceBox: {fileID: 994412583}
+  buildSlotTemplate: {fileID: 9197481963319205126, guid: 4dea113f47159c749b9974f7268ba6fb, type: 3}
 --- !u!1931382934 &1436363448
 PanelRenderer:
   m_ObjectHideFlags: 0
@@ -32778,7 +32780,7 @@ PanelRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   serializedVersion: 1
-  m_PanelSettings: {fileID: 0}
+  m_PanelSettings: {fileID: 11400000, guid: 0cfa23f046aaf3644a3a0d02f9aa6524, type: 2}
   sourceAsset: {fileID: 9197481963319205126, guid: 4950b09999128444ab549d812b1685a9, type: 3}
   m_ParentUI: {fileID: 0}
   m_WorldSpaceSizeMode: 1

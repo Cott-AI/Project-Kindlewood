@@ -16,11 +16,13 @@ namespace Buildings.BuildingUI
         [Header("References")]
         [SerializeField] private PlayerBuilder playerBuilder;
         [SerializeField] private ResourceBox resourceBox;
+        [SerializeField] private VisualTreeAsset buildSlotTemplate;
 
         public event EventHandler<BindablePropertyChangedEventArgs> propertyChanged;
 
         private DisplayStyle _barVisibility = DisplayStyle.None;
         private PanelRenderer _panelRenderer;
+        private VisualElement _buildBarRoot;
         [CreateProperty]
         public DisplayStyle BarVisibility
         {
@@ -81,9 +83,8 @@ namespace Buildings.BuildingUI
 
         private void Start()
         {
-            BindUI();
-
             BuildSlots();
+            BindUI();
 
             if (playerBuilder)
             {
@@ -107,7 +108,12 @@ namespace Buildings.BuildingUI
         private void BuildSlots()
         {
             Slots.Clear();
-            if (!playerBuilder) return;
+
+            if (!playerBuilder)
+            {
+                Debug.LogError("PlayerBuilder puuttuu!");
+                return;
+            }
 
             foreach (var building in playerBuilder.AvailableBuildings)
             {
@@ -115,6 +121,10 @@ namespace Buildings.BuildingUI
             }
 
             RefreshAllSlotsCost();
+
+            Notify(nameof(Slots));
+
+            Debug.Log("Rakennuksia yhteensä: " + Slots.Count);
         }
 
         private void HandleBuildModeChanged(bool isActive)
@@ -159,8 +169,6 @@ namespace Buildings.BuildingUI
             }
         }
         
-        
-
         private void BindUI()
         {
             _panelRenderer = GetComponent<PanelRenderer>();
@@ -171,7 +179,11 @@ namespace Buildings.BuildingUI
                 return;
             }
 
+            Debug.Log("PanelRenderer löytyi!");
+
             _panelRenderer.RegisterUIReloadCallback(OnUIReload);
+
+            Debug.Log("UI Reload Callback rekisteröity!");
         }
 
         private void OnUIReload(
@@ -179,7 +191,8 @@ namespace Buildings.BuildingUI
             VisualElement root,
             int version)
         {
-            var buildBarRoot = root.Q<VisualElement>("BuildBarRoot");
+            var buildBarRoot =
+                root.Q<VisualElement>("BuildBarRoot");
 
             if (buildBarRoot == null)
             {
@@ -187,13 +200,95 @@ namespace Buildings.BuildingUI
                 return;
             }
 
+            _buildBarRoot = buildBarRoot;
+
             buildBarRoot.dataSource = this;
 
+            PopulateSlots(root);
 
-            Debug.Log("BuildBarUI DataSource yhdistetty!");
-            Debug.Log("BarVisibility: " + BarVisibility);
-            Debug.Log("Slots count: " + Slots.Count);
-            Debug.Log("Root display: " + buildBarRoot.resolvedStyle.display);
+            Debug.Log("BuildBarUI yhdistetty!");
+        }
+        
+        private void PopulateSlots(VisualElement root)
+        {
+            var slotsList = root.Q<ScrollView>("SlotsList");
+
+            if (slotsList == null)
+            {
+                Debug.LogError("SlotsList ei löytynyt!");
+                return;
+            }
+
+            if (buildSlotTemplate == null)
+            {
+                Debug.LogError("BuildSlot Template puuttuu!");
+                return;
+            }
+
+            slotsList.Clear();
+
+            foreach (var slot in Slots)
+            {
+                var slotElement = buildSlotTemplate.Instantiate();
+
+                slotElement.dataSource = slot;
+
+                var slotRoot = slotElement.Q<VisualElement>("SlotRoot");
+
+                if (slotRoot != null)
+                {
+                    BuildingData building = slot.Data;
+
+                    slotRoot.RegisterCallback<ClickEvent>(evt =>
+                    {
+                        SelectBuilding(building);
+                        evt.StopPropagation();
+                    });
+                }
+                else
+                {
+                    Debug.LogWarning("SlotRoot-elementtiä ei löytynyt!");
+                }
+
+                slotsList.Add(slotElement);
+            }
+
+            Debug.Log("Rakennusruutuja luotu: " + Slots.Count);
+        }
+        
+        private void SelectBuilding(BuildingData building)
+        {
+            if (playerBuilder == null)
+            {
+                Debug.LogError("PlayerBuilder puuttuu!");
+                return;
+            }
+
+            if (building == null)
+                return;
+
+            Debug.Log("Valittu rakennus: " + building.buildingName);
+
+            // Rakennuksen valinta PlayerBuilderissa
+            playerBuilder.SelectBuilding(building);
+        }
+        
+        public bool IsPointerOverBuildBar(Vector2 screenPosition)
+        {
+            if (_buildBarRoot == null ||
+                _buildBarRoot.panel == null ||
+                BarVisibility == DisplayStyle.None)
+            {
+                return false;
+            }
+
+            Vector2 panelPosition =
+                RuntimePanelUtils.ScreenToPanel(
+                    _buildBarRoot.panel,
+                    screenPosition
+                );
+
+            return _buildBarRoot.worldBound.Contains(panelPosition);
         }
     }
 }

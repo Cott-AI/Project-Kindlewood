@@ -23,21 +23,12 @@
                    height: 60px;
                    background-color: black;"/>
 
-        <ui:ListView
+        <ui:ScrollView
             name="SlotsList"
-            item-template="BuildSlot.uxml"
-            fixed-item-height="96"
-            selection-type="None"
-            class="slots-list">
-
-            <Bindings>
-                <ui:DataBinding
-                    property="itemsSource"
-                    data-source-path="Slots"
-                    binding-mode="ToTarget"/>
-            </Bindings>
-
-        </ui:ListView>
+            mode="Horizontal"
+            horizontal-scroller-visibility="Auto"
+            vertical-scroller-visibility="Hidden"
+            class="slots-list" />
 
     </ui:VisualElement>
 
