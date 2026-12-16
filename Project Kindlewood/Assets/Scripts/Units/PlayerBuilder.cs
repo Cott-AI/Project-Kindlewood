@@ -221,7 +221,7 @@ namespace Units
 
         private bool HasEnoughResources(BuildingData building)
         {
-            return resourceBox != null && resourceBox.HasResources(building.requiredResource, building.resourceCost);
+            return resourceBox && resourceBox.HasResources(building.requiredResource, building.resourceCost);
         }
 
         private void TryBuildCurrent(Vector2 buildPos)
@@ -247,8 +247,6 @@ namespace Units
             {
                 buildingComponent.Initialize(buildingData);
             }
-
-            Debug.Log($"[PlayerBuilder] {buildingData.buildingName} rakennettu!");
         }
 
         private void OnDrawGizmosSelected()

@@ -1,35 +1,9 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements">
-
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/UI/BuildBar.uss?fileID=7433441132597879392&amp;guid=42a2f61565062e64a82444609472e6bf&amp;type=3#BuildBar"/>
-
-    <ui:VisualElement
-        name="BuildBarRoot"
-        picking-mode="Ignore"
-        class="build-bar-screen">
-
+    <ui:VisualElement name="BuildBarRoot" picking-mode="Ignore" class="build-bar-screen">
         <Bindings>
-            <ui:DataBinding
-                property="style.display"
-                data-source-path="BarVisibility"
-                binding-mode="ToTarget"/>
+            <ui:DataBinding property="style.display" data-source-path="BarVisibility" binding-mode="ToTarget"/>
         </Bindings>
-
-        <!-- TESTI -->
-        <ui:Label
-            text="RAKENNUSVALIKKO"
-            style="font-size: 30px;
-                   color: white;
-                   width: 400px;
-                   height: 60px;
-                   background-color: black;"/>
-
-        <ui:ScrollView
-            name="SlotsList"
-            mode="Horizontal"
-            horizontal-scroller-visibility="Auto"
-            vertical-scroller-visibility="Hidden"
-            class="slots-list" />
-
+        <ui:ScrollView name="SlotsList" mode="Horizontal" horizontal-scroller-visibility="Auto" vertical-scroller-visibility="Hidden" class="slots-list"/>
     </ui:VisualElement>
-
 </ui:UXML>
